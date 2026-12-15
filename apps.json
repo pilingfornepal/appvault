@@ -1,4 +1,18 @@
 {
-  "apps": [],
-  "updated": "2026-12-15T00:00:00.000Z"
+  "apps": [
+    {
+      "id": "3bf6558d",
+      "name": "Test Build",
+      "version": "0.1",
+      "category": "Tools",
+      "desc": "Temporary build used to verify the upload pipeline.",
+      "notes": "",
+      "icon": "🧪",
+      "size": "20 KB",
+      "url": "https://github.com/pilingfornepal/appvault/raw/main/apps/test-build-v0-1.zip",
+      "added": "2026-12-15",
+      "file": "test-build-v0-1.zip"
+    }
+  ],
+  "updated": "2026-12-15T10:04:44.938Z"
 }
