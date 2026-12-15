@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#08090f" />
+<title>AppVault · Download Apps</title>
+<meta name="description" content="AppVault is a free app download portal. No sign-up, no ads. Hosted forever free on GitHub Pages." />
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%237c5cff'/><path d='M32 17v20' stroke='white' stroke-width='6' stroke-linecap='round'/><path d='M21 30l11 11 11-11' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+<style>
+  /* ===== tokens ===== */
+  :root{
+    --bg:#08090f;
+    --panel:#0e1018;
+    --card:rgba(255,255,255,.045);
+    --line:rgba(255,255,255,.085);
+    --line-2:rgba(255,255,255,.16);
+    --txt:#e9edf9;
+    --mut:#939eb6;
+    --acc:#7c5cff;
+    --acc-2:#27e2c8;
+    --ok:#34d399;
+    --warn:#fbbf24;
+    --err:#fb7185;
+    --r:18px;
+    --shadow:0 24px 70px rgba(0,0,0,.6);
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 620px at 10% -12%, rgba(124,92,255,.30), transparent 62%),
+      radial-gradient(820px 520px at 90% -4%, rgba(39,226,200,.15), transparent 58%),
+      var(--bg);
+    color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:15px;line-height:1.6;
+    min-height:100vh;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 78%);
+    -webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 78%);
+  }
+  .wrap{width:min(1160px,calc(100% - 40px));margin:0 auto;position:relative;z-index:1}
+  a{color:inherit;text-decoration:none}
+  ::selection{background:rgba(124,92,255,.45)}
+
+  /* ===== header ===== */
+  .nav{
+    position:sticky;top:0;z-index:40;
+    backdrop-filter:blur(18px) saturate(140%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    background:rgba(8,9,15,.72);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-in{display:flex;align-items:center;justify-content:space-between;height:66px;gap:14px}
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .mark{
+    width:34px;height:34px;border-radius:11px;flex:0 0 auto;
+    display:grid;place-items:center;
+    background:linear-gradient(135deg,#7c5cff,#4b8dff 55%,#27e2c8);
+    box-shadow:0 8px 22px rgba(124,92,255,.4);
+  }
+  .mark svg{width:19px;height:19px;display:block}
+  .brand-name{font-weight:700;font-size:16.5px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand-name em{font-style:normal;background:linear-gradient(90deg,#a89bff,#5ee7d1);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .nav-links{display:flex;align-items:center;gap:6px}
+  .nav-link{
+    padding:8px 13px;border-radius:10px;font-size:13.5px;color:var(--mut);
+    transition:.16s;border:1px solid transparent;
+  }
+  .nav-link:hover{color:var(--txt);background:rgba(255,255,255,.05);border-color:var(--line)}
+
+  /* ===== buttons ===== */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    height:40px;padding:0 16px;border-radius:12px;
+    font:inherit;font-weight:600;font-size:13.5px;
+    border:1px solid transparent;cursor:pointer;white-space:nowrap;
+    transition:transform .16s,filter .16s,background .16s,border-color .16s;
+  }
+  .btn.primary{
+    background:linear-gradient(135deg,#7c5cff,#5b8cff);
+    color:#fff;box-shadow:0 10px 26px rgba(124,92,255,.34);
+  }
+  .btn.primary:hover{filter:brightness(1.09);transform:translateY(-1px)}
+  .btn.ghost{background:rgba(255,255,255,.05);border-color:var(--line);color:var(--txt)}
+  .btn.ghost:hover{background:rgba(255,255,255,.09);border-color:var(--line-2)}
+  .btn.danger{background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.35);color:#ffb1bd}
+  .btn.danger:hover{background:rgba(251,113,133,.2)}
+  .btn.sm{height:34px;padding:0 12px;font-size:12.5px;border-radius:10px}
+  .btn:disabled{opacity:.42;cursor:not-allowed;transform:none!important;filter:none!important}
+  .btn.block{width:100%}
+
+  /* ===== hero ===== */
+  .hero{padding:64px 0 26px;text-align:center}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:6px 13px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(255,255,255,.04);
+    font-size:12.5px;color:var(--mut);margin-bottom:20px;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.16);flex:0 0 auto}
+  h1{
+    margin:0 0 14px;font-size:clamp(33px,6.2vw,58px);line-height:1.06;
+    letter-spacing:-2px;font-weight:800;
+  }
+  h1 .grad{background:linear-gradient(100deg,#a99bff 0%,#5ee7d1 60%,#8fd0ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{margin:0 auto;max-width:560px;color:var(--mut);font-size:16px}
+  .searchwrap{position:relative;max-width:560px;margin:30px auto 0}
+  .search{
+    width:100%;height:54px;border-radius:16px;
+    background:rgba(255,255,255,.055);border:1px solid var(--line-2);
+    color:var(--txt);font:inherit;font-size:15px;
+    padding:0 108px 0 48px;outline:none;transition:.18s;
+  }
+  .search::placeholder{color:#6d7891}
+  .search:focus{border-color:rgba(124,92,255,.7);background:rgba(124,92,255,.08);box-shadow:0 0 0 4px rgba(124,92,255,.16)}
+  .search-ico{position:absolute;left:17px;top:50%;transform:translateY(-50%);color:#7b879f;pointer-events:none}
+  .kbd{
+    position:absolute;right:12px;top:50%;transform:translateY(-50%);
+    font-size:11px;font-family:var(--mono);color:#8592ab;
+    border:1px solid var(--line);border-radius:7px;padding:3px 7px;background:rgba(255,255,255,.04);
+    pointer-events:none;
+  }
+  .stats{display:flex;justify-content:center;gap:26px;flex-wrap:wrap;margin-top:22px;color:var(--mut);font-size:13px}
+  .stats b{color:var(--txt);font-weight:700}
+
+  /* ===== filters ===== */
+  .filters{display:flex;gap:8px;overflow-x:auto;padding:26px 0 6px;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .chip{
+    flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;
+    height:34px;padding:0 14px;border-radius:999px;
+    background:rgba(255,255,255,.04);border:1px solid var(--line);
+    color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:.16s;
+  }
+  .chip:hover{color:var(--txt);border-color:var(--line-2)}
+  .chip.on{background:linear-gradient(135deg,rgba(124,92,255,.9),rgba(91,140,255,.85));color:#fff;border-color:transparent}
+  .chip .n{font-size:11px;opacity:.7;font-weight:600}
+
+  /* ===== grid ===== */
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));
+    gap:16px;padding:16px 0 8px;
+  }
+  .card{
+    display:flex;flex-direction:column;gap:13px;
+    padding:18px;border-radius:var(--r);
+    background:linear-gradient(180deg,rgba(255,255,255,.062),rgba(255,255,255,.022));
+    border:1px solid var(--line);
+    transition:transform .18s,border-color .18s,box-shadow .18s;
+  }
+  .card:hover{transform:translateY(-3px);border-color:rgba(124,92,255,.45);box-shadow:0 20px 44px rgba(0,0,0,.5)}
+  .card-top{display:flex;gap:13px;align-items:center;min-width:0}
+  .icon{
+    width:54px;height:54px;border-radius:15px;flex:0 0 auto;
+    display:grid;place-items:center;overflow:hidden;
+    background:linear-gradient(135deg,#7c5cff,#3fa8ff 70%,#27e2c8);
+    color:#fff;font-size:25px;font-weight:700;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .icon img{width:100%;height:100%;object-fit:cover;display:block}
+  .icon.lg{width:76px;height:76px;border-radius:21px;font-size:34px}
+  .ttl{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .ttl h3{margin:0;font-size:15.5px;font-weight:700;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ttl .meta{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .desc{
+    margin:0;color:#a7b2c8;font-size:13.2px;line-height:1.55;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:41px;
+  }
+  .card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:4px}
+  .tag{
+    font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;
+    color:#b9a9ff;background:rgba(124,92,255,.14);
+    border:1px solid rgba(124,92,255,.26);border-radius:7px;padding:4px 8px;
+  }
+  .tag.new{color:#7ef0d6;background:rgba(39,226,200,.12);border-color:rgba(39,226,200,.28)}
+  .row{display:flex;align-items:center;gap:8px}
+
+  /* ===== empty ===== */
+  .empty{
+    margin:22px 0 10px;padding:44px 22px;text-align:center;
+    border:1px dashed rgba(255,255,255,.15);border-radius:22px;
+    background:rgba(255,255,255,.02);
+  }
+  .empty .blob{
+    width:62px;height:62px;border-radius:20px;margin:0 auto 16px;
+    display:grid;place-items:center;font-size:27px;
+    background:linear-gradient(135deg,rgba(124,92,255,.28),rgba(39,226,200,.22));
+    border:1px solid rgba(255,255,255,.12);
+  }
+  .empty h3{margin:0 0 8px;font-size:18px;letter-spacing:-.3px}
+  .empty p{margin:0 auto 22px;max-width:430px;color:var(--mut);font-size:13.5px}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;max-width:720px;margin:0 auto;text-align:left}
+  .step{padding:14px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid var(--line);display:flex;gap:10px}
+  .step .num{
+    width:22px;height:22px;border-radius:7px;flex:0 0 auto;display:grid;place-items:center;
+    font-size:11.5px;font-weight:800;color:#cbbfff;background:rgba(124,92,255,.2);
+  }
+  .step .txt{display:flex;flex-direction:column;gap:2px}
+  .step .txt b{font-size:12.8px;font-weight:700}
+  .step .txt span{font-size:12px;color:var(--mut);line-height:1.45}
+
+  /* ===== footer ===== */
+  footer{border-top:1px solid var(--line);margin-top:56px;padding:26px 0 34px}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:12.5px}
+  .foot .links{display:flex;gap:16px;align-items:center}
+  .foot a:hover{color:var(--txt)}
+
+  /* ===== modal ===== */
+  .overlay{
+    position:fixed;inset:0;z-index:80;display:none;
+    background:rgba(4,5,10,.66);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    padding:20px;overflow-y:auto;
+  }
+  .overlay.open{display:block}
+  .sheet{
+    width:min(560px,100%);margin:6vh auto 4vh;
+    background:linear-gradient(180deg,#141724,#0d0f17);
+    border:1px solid var(--line-2);border-radius:22px;
+    box-shadow:var(--shadow);padding:24px;
+    animation:pop .22s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+  .sheet-head{display:flex;gap:15px;align-items:center;margin-bottom:18px}
+  .sheet-head .who{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .sheet-head h2{margin:0;font-size:19px;letter-spacing:-.4px}
+  .close{
+    margin-left:auto;width:32px;height:32px;border-radius:9px;flex:0 0 auto;
+    background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--mut);
+    font:inherit;font-size:15px;cursor:pointer;transition:.16s;
+  }
+  .close:hover{background:rgba(255,255,255,.12);color:#fff}
+  .kv{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:13px;overflow:hidden;margin:16px 0}
+  .kv div{background:#101320;padding:11px 13px;display:flex;flex-direction:column;gap:2px}
+  .kv .k{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:#78839b;font-weight:700}
+  .kv .v{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sheet h4{margin:18px 0 7px;font-size:12px;letter-spacing:.7px;text-transform:uppercase;color:#78839b}
+  .sheet p.body{margin:0;color:#adb8cd;font-size:13.5px;white-space:pre-wrap;line-height:1.6}
+  .sheet-actions{display:flex;gap:9px;margin-top:22px;flex-wrap:wrap}
+  .sheet-actions .btn.primary{flex:1 1 180px;height:44px;font-size:14px}
+
+  /* ===== admin drawer ===== */
+  .drawer{
+    position:fixed;top:0;right:0;bottom:0;z-index:90;
+    width:min(520px,100%);display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#101320,#0a0b12);
+    border-left:1px solid var(--line-2);
+    box-shadow:-30px 0 80px rgba(0,0,0,.6);
+    transform:translateX(102%);transition:transform .26s cubic-bezier(.3,.9,.3,1);
+  }
+  .drawer.open{transform:none}
+  .drawer-head{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+  .drawer-head .who{display:flex;flex-direction:column;gap:1px}
+  .drawer-head h2{margin:0;font-size:16.5px;letter-spacing:-.3px}
+  .drawer-head .who .eyebrow{border:0;background:none;padding:0;margin:0;font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:#8b7dff;text-transform:uppercase}
+  .tabs{display:flex;gap:4px;padding:12px 16px 0;border-bottom:1px solid var(--line)}
+  .tab{
+    background:none;border:0;border-bottom:2px solid transparent;
+    color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+    padding:8px 12px 11px;
+  }
+  .tab.on{color:#fff;border-bottom-color:var(--acc)}
+  .drawer-body{flex:1;overflow-y:auto;padding:20px}
+  .pane{display:none}
+  .pane.on{display:block}
+
+  .banner{
+    display:flex;gap:9px;align-items:flex-start;
+    padding:11px 13px;border-radius:12px;font-size:12.4px;line-height:1.5;margin-bottom:18px;
+    border:1px solid var(--line);background:rgba(255,255,255,.035);color:#a9b4c9;
+  }
+  .banner.ok{border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.08);color:#a5f3d2}
+  .banner.warn{border-color:rgba(251,191,36,.28);background:rgba(251,191,36,.08);color:#f7d99a}
+  .banner b{color:#fff;font-weight:700}
+
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .field > label{font-size:12px;font-weight:700;color:#a3aec4;letter-spacing:.2px}
+  .field .hint{font-size:11.5px;color:#6f7c94;line-height:1.45}
+  .field input,.field textarea,.field select{
+    width:100%;background:rgba(255,255,255,.045);border:1px solid var(--line);
+    border-radius:11px;color:var(--txt);font:inherit;font-size:13.5px;
+    padding:10px 12px;outline:none;transition:.16s;
+  }
+  .field textarea{resize:vertical;min-height:76px;line-height:1.55}
+  .field input:focus,.field textarea:focus,.field select:focus{
+    border-color:rgba(124,92,255,.7);background:rgba(124,92,255,.07);box-shadow:0 0 0 3px rgba(124,92,255,.14);
+  }
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .filebox{
+    position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    padding:20px 14px;border:1px dashed rgba(255,255,255,.22);border-radius:13px;
+    background:rgba(255,255,255,.025);cursor:pointer;transition:.18s;text-align:center;
+  }
+  .filebox:hover,.filebox.has{border-color:rgba(124,92,255,.6);background:rgba(124,92,255,.08)}
+  .filebox input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+  .filebox .t1{font-size:13px;font-weight:700}
+  .filebox .t2{font-size:11.5px;color:var(--mut)}
+  .filebox .ico{font-size:22px;line-height:1}
+
+  .librow{
+    display:flex;gap:11px;align-items:center;padding:11px;border-radius:12px;
+    background:rgba(255,255,255,.032);border:1px solid var(--line);margin-bottom:8px;
+  }
+  .librow .icon{width:38px;height:38px;border-radius:11px;font-size:17px}
+  .librow .info{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+  .librow .info b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .librow .info span{font-size:11.5px;color:var(--mut)}
+  .iconbtn{
+    width:30px;height:30px;border-radius:8px;flex:0 0 auto;display:grid;place-items:center;
+    background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.28);color:#ffa8b4;
+    cursor:pointer;font:inherit;font-size:13px;transition:.16s;
+  }
+  .iconbtn:hover{background:rgba(251,113,133,.22)}
+
+  .split{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .split .btn{flex:0 1 auto}
+  .split .btn.grow{flex:1 1 auto}
+
+  /* ===== busy + toast ===== */
+  .busy{
+    position:fixed;inset:0;z-index:120;display:none;place-items:center;
+    background:rgba(4,5,10,.7);backdrop-filter:blur(4px);
+  }
+  .busy.on{display:grid}
+  .busy .box{
+    display:flex;align-items:center;gap:13px;padding:18px 22px;border-radius:16px;
+    background:#12151f;border:1px solid var(--line-2);box-shadow:var(--shadow);font-size:13.5px;
+  }
+  .spin{
+    width:18px;height:18px;border-radius:50%;flex:0 0 auto;
+    border:2px solid rgba(255,255,255,.2);border-top-color:#8b7dff;
+    animation:sp .7s linear infinite;
+  }
+  @keyframes sp{to{transform:rotate(360deg)}}
+  #toasts{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:140;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:calc(100% - 32px);max-width:420px}
+  .toast{
+    width:100%;padding:11px 15px;border-radius:12px;font-size:13px;font-weight:600;text-align:center;
+    background:#171b28;border:1px solid var(--line-2);box-shadow:0 16px 40px rgba(0,0,0,.5);
+    animation:up .22s ease;color:#dfe6f5;
+  }
+  .toast.ok{border-color:rgba(52,211,153,.4);color:#9ff0cd}
+  .toast.err{border-color:rgba(251,113,133,.45);color:#ffb3bf}
+  .toast.warn{border-color:rgba(251,191,36,.4);color:#f8dca4}
+  @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  @media (max-width:720px){
+    .wrap{width:calc(100% - 28px)}
+    .hero{padding:44px 0 18px}
+    h1{letter-spacing:-1.2px}
+    .nav-links .nav-link{display:none}
+    .sub{font-size:14.5px}
+    .search{height:50px;padding-right:16px}
+    .kbd{display:none}
+    .grid{grid-template-columns:1fr;gap:12px}
+    .kv{grid-template-columns:1fr}
+    .sheet{margin:3vh auto;padding:20px}
+    .two{grid-template-columns:1fr}
+    footer{margin-top:36px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== header ===== -->
+<header class="nav">
+  <div class="wrap nav-in">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v11"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/>
+        </svg>
+      </div>
+      <div class="brand-name" id="brandName">App<em>Vault</em></div>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-link" href="#browse">Browse</a>
+      <a class="nav-link" href="#about">About</a>
+      <button class="btn ghost sm" id="openAdmin" type="button">Admin</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ===== hero ===== -->
+  <section class="hero">
+    <div class="eyebrow"><span class="dot"></span><span>Free downloads · No sign-up · No ads</span></div>
+    <h1>Every app.<br /><span class="grad">One fast vault.</span></h1>
+    <p class="sub" id="tagline">Grab the latest builds in one tap. Plain files, direct links, no redirects and no waiting rooms.</p>
+
+    <div class="searchwrap">
+      <svg class="search-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input class="search" id="search" type="search" placeholder="Search apps, games, tools…" autocomplete="off" aria-label="Search apps" />
+      <span class="kbd">/</span>
+    </div>
+
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <!-- ===== filters ===== -->
+  <div class="filters" id="filters" role="tablist" aria-label="Categories"></div>
+
+  <!-- ===== grid ===== -->
+  <section id="browse" class="grid" aria-live="polite"></section>
+
+  <!-- ===== empty ===== -->
+  <section class="empty" id="empty" hidden>
+    <div class="blob" aria-hidden="true">📦</div>
+    <h3>No apps here yet</h3>
+    <p>The vault is empty. As the owner you can publish your first build in about a minute — everything else is ready.</p>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><div class="txt"><b>Open Admin</b><span>Click Admin in the top-right corner.</span></div></div>
+      <div class="step"><div class="num">2</div><div class="txt"><b>Connect GitHub</b><span>Paste a repo and an access token once.</span></div></div>
+      <div class="step"><div class="num">3</div><div class="txt"><b>Upload a file</b><span>It lands online and appears here for everyone.</span></div></div>
+    </div>
+    <div style="margin-top:20px"><button class="btn primary" type="button" data-open-admin>Open Admin</button></div>
+  </section>
+
+  <!-- ===== about ===== -->
+  <section id="about" style="margin-top:54px">
+    <div class="empty" style="background:rgba(255,255,255,.025);border-style:solid;border-color:var(--line);text-align:left;padding:28px">
+      <div class="steps" style="max-width:none;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+        <div class="step" style="background:none;border:0;padding:0"><div class="txt"><b>Direct files</b><span>Every download is a real file link — no landing pages, no timers.</span></div></div>
+        <div class="step" style="background:none;border:0;padding:0"><div class="txt"><b>Always free</b><span>The whole site is static and runs on free hosting, forever.</span></div></div>
+        <div class="step" style="background:none;border:0;padding:0"><div class="txt"><b>Yours to keep</b><span>Files live in your own repository, so you never lose control.</span></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span id="footLeft">© 2026 AppVault</span>
+    <span class="links">
+      <a href="#browse">Browse</a>
+      <a href="#about">About</a>
+      <a href="#" data-open-admin>Admin</a>
+    </span>
+  </div>
+</footer>
+
+<!-- ===== detail modal ===== -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="dtName">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<!-- ===== admin drawer ===== -->
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+  <div class="drawer-head">
+    <div class="who">
+      <span class="eyebrow">Admin</span>
+      <h2 id="drawerTitle">Publish &amp; manage</h2>
+    </div>
+    <button class="close" id="drawerClose" type="button" aria-label="Close">✕</button>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" type="button" data-tab="publish" role="tab">Publish</button>
+    <button class="tab" type="button" data-tab="library" role="tab">Library</button>
+    <button class="tab" type="button" data-tab="setup" role="tab">Setup</button>
+  </div>
+
+  <div class="drawer-body">
+    <!-- publish -->
+    <section class="pane on" id="pane-publish">
+      <div id="connBanner"></div>
+
+      <div class="field">
+        <label for="fName">App name *</label>
+        <input id="fName" type="text" placeholder="e.g. Fleet OPS" />
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <label for="fVer">Version</label>
+          <input id="fVer" type="text" placeholder="1.4.0" />
+        </div>
+        <div class="field">
+          <label for="fCat">Category</label>
+          <input id="fCat" type="text" list="catList" placeholder="Apps" />
+          <datalist id="catList"></datalist>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fDesc">Short description</label>
+        <textarea id="fDesc" placeholder="One or two lines about what this build does."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="fNotes">What's new (optional)</label>
+        <textarea id="fNotes" placeholder="- Fixed crash on start&#10;- Faster sync"></textarea>
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <label for="fIcon">Icon (emoji or image URL)</label>
+          <input id="fIcon" type="text" placeholder="🚀  or  https://…/icon.png" />
+        </div>
+        <div class="field">
+          <label for="fSize">Size (auto if file)</label>
+          <input id="fSize" type="text" placeholder="24.5 MB" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>App file</label>
+        <label class="filebox" id="fileBox">
+          <span class="ico">⬆️</span>
+          <span class="t1" id="fileName">Choose a file to upload</span>
+          <span class="t2" id="fileHint">.apk .ipa .exe .zip — up to ~45 MB</span>
+          <input type="file" id="fFile" />
+        </label>
+        <span class="hint">Files go into <code id="dirHint" style="font-family:var(--mono)">apps/</code> of your repo and get a permanent direct link.</span>
+      </div>
+
+      <div class="field">
+        <label for="fUrl">…or paste a download URL</label>
+        <input id="fUrl" type="url" placeholder="https://github.com/you/repo/releases/download/v1/app.apk" />
+        <span class="hint">Best for big builds: upload to GitHub Releases and paste the asset link here.</span>
+      </div>
+
+      <button class="btn primary block" id="publishBtn" type="button" style="height:46px;margin-top:6px">Publish app</button>
+      <div class="split">
+        <button class="btn ghost sm" id="resetForm" type="button">Clear form</button>
+      </div>
+    </section>
+
+    <!-- library -->
+    <section class="pane" id="pane-library">
+      <div class="banner" id="libBanner">Everything currently listed on the public page.</div>
+      <div id="libList"></div>
+      <div class="split" style="margin-top:14px">
+        <button class="btn ghost sm" id="syncDown" type="button">Pull from GitHub</button>
+        <button class="btn ghost sm" id="pushUp" type="button">Push to GitHub</button>
+        <button class="btn ghost sm" id="dlJson" type="button">Download apps.json</button>
+      </div>
+    </section>
+
+    <!-- setup -->
+    <section class="pane" id="pane-setup">
+      <div class="banner warn">
+        <span><b>One-time setup.</b> This site is static, so uploads go straight from your browser to your own GitHub repository with a personal access token. The token is stored only in this browser (localStorage) and never sent anywhere except api.github.com.</span>
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <label for="cSite">Site name</label>
+          <input id="cSite" type="text" placeholder="AppVault" />
+        </div>
+        <div class="field">
+          <label for="cTag">Tagline</label>
+          <input id="cTag" type="text" placeholder="Free downloads, no ads" />
+        </div>
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <label for="cOwner">GitHub username</label>
+          <input id="cOwner" type="text" placeholder="yourname" />
+        </div>
+        <div class="field">
+          <label for="cRepo">Repository</label>
+          <input id="cRepo" type="text" placeholder="appvault" />
+        </div>
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <label for="cBranch">Branch</label>
+          <input id="cBranch" type="text" placeholder="main" />
+        </div>
+        <div class="field">
+          <label for="cDir">Upload folder</label>
+          <input id="cDir" type="text" placeholder="apps" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="cToken">Fine-grained access token</label>
+        <input id="cToken" type="password" placeholder="github_pat_…" autocomplete="off" />
+        <span class="hint">Needs <b>Contents: read &amp; write</b> on this one repository only. Create it under GitHub → Settings → Developer settings → Fine-grained tokens.</span>
+      </div>
+
+      <div class="split">
+        <button class="btn primary" id="saveCfg" type="button">Save &amp; test</button>
+        <button class="btn danger" id="clearToken" type="button">Forget token</button>
+      </div>
+
+      <div class="banner" style="margin-top:16px">
+        <span>Manual mode: without a token you can still add apps by link. Use <b>Download apps.json</b> in Library, then upload that file to your repo (and re-upload it after every change).</span>
+      </div>
+    </section>
+  </div>
+</aside>
+
+<div class="busy" id="busy"><div class="box"><span class="spin"></span><span id="busyText">Working…</span></div></div>
+<div id="toasts"></div>
+
+<script>
+/* =========================================================
+   AppVault — static app portal
+   Data: apps.json in the repo (falls back to this browser)
+   ========================================================= */
+(function () {
+  'use strict';
+
+  var DEFAULTS = {
+    siteName: 'AppVault',
+    tagline: 'Grab the latest builds in one tap. Plain files, direct links, no redirects and no waiting rooms.',
+    owner: '',
+    repo: '',
+    branch: 'main',
+    dir: 'apps',
+    dataFile: 'apps.json'
+  };
+
+  /* ---------- tiny store ---------- */
+  function sget(k, d) {
+    try { var v = localStorage.getItem('av.' + k); return v ? JSON.parse(v) : d; }
+    catch (e) { return d; }
+  }
+  function sset(k, v) {
+    try { localStorage.setItem('av.' + k, JSON.stringify(v)); } catch (e) {}
+  }
+
+  var cfg = Object.assign({}, DEFAULTS, sget('cfg', {}));
+  var token = sget('token', '');
+  var apps = sget('apps', []);
+
+  /* ---------- helpers ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function fmtBytes(n) {
+    if (!n || isNaN(n)) return '';
+    var u = ['B', 'KB', 'MB', 'GB'], i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return (n >= 10 || i === 0 ? Math.round(n) : n.toFixed(1)) + ' ' + u[i];
+  }
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d)) return String(iso);
+    var m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return d.getDate() + ' ' + m[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  function slug(s) {
+    return String(s || '').toLowerCase().trim()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 42) || 'app';
+  }
+  function extOf(name) {
+    var m = /(\.[a-z0-9]{1,8})$/i.exec(String(name || ''));
+    return m ? m[1].toLowerCase() : '.apk';
+  }
+  function uid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID().slice(0, 8);
+    return Math.random().toString(36).slice(2, 10);
+  }
+  function isNew(a) {
+    if (!a.added) return false;
+    var t = new Date(a.added).getTime();
+    return !isNaN(t) && (Date.now() - t) < 14 * 864e5;
+  }
+  function toast(msg, kind) {
+    var box = document.createElement('div');
+    box.className = 'toast ' + (kind || '');
+    box.textContent = msg;
+    $('toasts').appendChild(box);
+    setTimeout(function () {
+      box.style.opacity = '0';
+      box.style.transform = 'translateY(8px)';
+      setTimeout(function () { box.remove(); }, 220);
+    }, 3200);
+  }
+  function busy(on, text) {
+    $('busyText').textContent = text || 'Working…';
+    $('busy').classList.toggle('on', !!on);
+  }
+
+  /* ---------- utf8 / base64 ---------- */
+  function utf8ToB64(str) {
+    var bytes = new TextEncoder().encode(str), bin = '', i, chunk = 0x8000;
+    for (i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+  function b64ToUtf8(b64) {
+    var bin = atob(String(b64).replace(/\s/g, '')), bytes = new Uint8Array(bin.length), i;
+    for (i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function fileToB64(file) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () {
+        var s = String(r.result), i = s.indexOf(',');
+        res(i >= 0 ? s.slice(i + 1) : s);
+      };
+      r.onerror = function () { rej(new Error('Could not read file')); };
+      r.readAsDataURL(file);
+    });
+  }
+
+  /* ---------- github ---------- */
+  var API = 'https://api.github.com';
+  function encPath(p) {
+    return String(p).split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  }
+  function gh(path, opts) {
+    opts = opts || {};
+    var headers = {
+      'Accept': 'application/vnd.github+json',
+      'Authorization': 'Bearer ' + token,
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+    if (opts.body) headers['Content-Type'] = 'application/json';
+    return fetch(API + path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body
+    }).then(function (r) {
+      if (r.status === 204) return null;
+      return r.json().catch(function () { return null; }).then(function (body) {
+        if (!r.ok) {
+          var e = new Error((body && body.message) || ('HTTP ' + r.status));
+          e.status = r.status;
+          throw e;
+        }
+        return body;
+      });
+    });
+  }
+  function repoPath() { return '/repos/' + cfg.owner + '/' + cfg.repo; }
+  function hasRepo() { return !!(cfg.owner && cfg.repo && token); }
+
+  function getSha(path) {
+    return gh(repoPath() + '/contents/' + encPath(path) + '?ref=' + encodeURIComponent(cfg.branch))
+      .then(function (d) { return d && d.sha ? d.sha : null; })
+      .catch(function (e) { if (e.status === 404) return null; throw e; });
+  }
+
+  function putFile(path, b64, message, retry) {
+    retry = retry || 0;
+    return getSha(path).then(function (sha) {
+      var body = { message: message, content: b64, branch: cfg.branch };
+      if (sha) body.sha = sha;
+      return gh(repoPath() + '/contents/' + encPath(path), {
+        method: 'PUT', body: JSON.stringify(body)
+      }).catch(function (e) {
+        if (e.status === 409 && retry < 2) return putFile(path, b64, message, retry + 1);
+        throw e;
+      });
+    });
+  }
+
+  function readRemoteManifest() {
+    return gh(repoPath() + '/contents/' + encPath(cfg.dataFile) + '?ref=' + encodeURIComponent(cfg.branch))
+      .then(function (d) {
+        if (!d || !d.content) return null;
+        try { return JSON.parse(b64ToUtf8(d.content)); } catch (e) { return null; }
+      })
+      .catch(function (e) {
+        if (e.status === 404) return null;
+        throw e;
+      });
+  }
+
+  function rawUrl(fname) {
+    return 'https://github.com/' + cfg.owner + '/' + cfg.repo + '/raw/' +
+      encodeURIComponent(cfg.branch) + '/' + encPath((cfg.dir ? cfg.dir + '/' : '') + fname);
+  }
+
+  /* ---------- state ---------- */
+  var activeCat = 'All';
+  var query = '';
+
+  function persist() {
+    sset('apps', apps);
+  }
+
+  function cats() {
+    var m = {};
+    apps.forEach(function (a) {
+      var c = (a.category || 'Apps').trim() || 'Apps';
+      m[c] = (m[c] || 0) + 1;
+    });
+    return m;
+  }
+
+  function visible() {
+    var q = query.trim().toLowerCase();
+    return apps.filter(function (a) {
+      if (activeCat !== 'All' && (a.category || 'Apps') !== activeCat) return false;
+      if (!q) return true;
+      var hay = [a.name, a.desc, a.category, a.notes, a.version].join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0;
+    }).sort(function (x, y) {
+      return String(y.added || '').localeCompare(String(x.added || ''));
+    });
+  }
+
+  /* ---------- render ---------- */
+  function iconHTML(a, big) {
+    var ic = String(a.icon || '').trim();
+    var cls = 'icon' + (big ? ' lg' : '');
+    if (/^https?:\/\//i.test(ic)) {
+      return '<div class="' + cls + '"><img src="' + esc(ic) + '" alt="" loading="lazy" /></div>';
+    }
+    if (ic) {
+      return '<div class="' + cls + '">' + esc(Array.from(ic)[0] || '') + '</div>';
+    }
+    var ch = String(a.name || '?').trim().charAt(0).toUpperCase();
+    return '<div class="' + cls + '">' + esc(ch || '?') + '</div>';
+  }
+
+  function renderAll() {
+    renderBrand();
+    renderStats();
+    renderFilters();
+    renderGrid();
+    renderCatList();
+    renderLib();
+    renderBanner();
+  }
+
+  function renderBrand() {
+    var n = String(cfg.siteName || 'AppVault');
+    var half = Math.ceil(n.length / 2);
+    $('brandName').innerHTML = esc(n.slice(0, half)) + '<em>' + esc(n.slice(half)) + '</em>';
+    document.title = n + ' · Download Apps';
+    $('tagline').textContent = cfg.tagline || DEFAULTS.tagline;
+    $('footLeft').textContent = '© ' + new Date().getFullYear() + ' ' + n;
+  }
+
+  function renderStats() {
+    var c = cats();
+    var nCat = Object.keys(c).length;
+    $('stats').innerHTML =
+      '<span><b>' + apps.length + '</b> <span>apps</span></span>' +
+      '<span><b>' + nCat + '</b> <span>categories</span></span>' +
+      '<span><b>100%</b> <span>free, always</span></span>';
+  }
+
+  function renderFilters() {
+    var c = cats();
+    var names = Object.keys(c).sort();
+    $('filters').style.display = names.length ? '' : 'none';
+    var html = '<button class="chip ' + (activeCat === 'All' ? 'on' : '') + '" type="button" data-cat="All"><span>All</span><span class="n">' + apps.length + '</span></button>';
+    names.forEach(function (n) {
+      html += '<button class="chip ' + (activeCat === n ? 'on' : '') + '" type="button" data-cat="' + esc(n) + '"><span>' + esc(n) + '</span><span class="n">' + c[n] + '</span></button>';
+    });
+    $('filters').innerHTML = html;
+  }
+
+  function cardHTML(a) {
+    var v = a.version ? 'v' + a.version : '';
+    var meta = [v, a.size].filter(Boolean).join(' · ');
+    var dl = a.url
+      ? '<a class="btn primary sm" href="' + esc(a.url) + '" rel="noopener">Download</a>'
+      : '<button class="btn primary sm" type="button" disabled><span>Unavailable</span></button>';
+    return '' +
+      '<article class="card">' +
+        '<div class="card-top">' + iconHTML(a) +
+          '<div class="ttl"><h3><span>' + esc(a.name) + '</span></h3>' +
+          '<div class="meta"><span>' + esc(meta || 'Build') + '</span>' +
+          (isNew(a) ? '<span class="tag new">New</span>' : '') + '</div></div>' +
+        '</div>' +
+        '<p class="desc">' + esc(a.desc || 'No description provided.') + '</p>' +
+        '<div class="card-foot">' +
+          '<span class="tag">' + esc(a.category || 'Apps') + '</span>' +
+          '<div class="row">' +
+            '<button class="btn ghost sm" type="button" data-detail="' + esc(a.id) + '"><span>Info</span></button>' +
+            dl +
+          '</div>' +
+        '</div>' +
+      '</article>';
+  }
+
+  function renderGrid() {
+    var list = visible();
+    var grid = $('browse');
+    if (!apps.length) {
+      grid.innerHTML = '';
+      $('empty').hidden = false;
+      return;
+    }
+    $('empty').hidden = true;
+    if (!list.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:48px 12px;color:var(--mut)"><span style="font-size:26px">🔍</span><p style="margin:10px 0 0">Nothing matches “' + esc(query) + '”.</p></div>';
+      return;
+    }
+    grid.innerHTML = list.map(cardHTML).join('');
+  }
+
+  function renderCatList() {
+    var names = Object.keys(cats()).sort();
+    $('catList').innerHTML = names.map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
+    $('dirHint').textContent = (cfg.dir || 'apps') + '/';
+  }
+
+  function renderBanner() {
+    var b = $('connBanner');
+    if (hasRepo()) {
+      b.innerHTML = '<div class="banner ok"><span>Connected to <b>' + esc(cfg.owner + '/' + cfg.repo) + '</b> · ' +
+        esc(cfg.branch) + ' · ' + esc(cfg.dir || 'apps') + '/ — publishing goes live in about a minute.</span></div>';
+    } else {
+      b.innerHTML = '<div class="banner warn"><span>Not connected yet. Apps you add now stay only in this browser. ' +
+        'Open <b>Setup</b> to link your repository.</span></div>';
+    }
+  }
+
+  function renderLib() {
+    var el = $('libList');
+    if (!apps.length) {
+      el.innerHTML = '<p style="color:var(--mut);font-size:13px;margin:6px 0 0">Nothing published yet.</p>';
+    } else {
+      el.innerHTML = apps.map(function (a) {
+        return '<div class="librow">' + iconHTML(a) +
+          '<div class="info"><b>' + esc(a.name) + '</b><span>' + esc((a.version ? 'v' + a.version + ' · ' : '') + fmtDate(a.added)) + '</span></div>' +
+          '<button class="iconbtn" type="button" data-del="' + esc(a.id) + '" title="Remove"><span>✕</span></button>' +
+          '</div>';
+      }).join('');
+    }
+    $('libBanner').textContent = apps.length + ' app' + (apps.length === 1 ? '' : 's') + ' in the catalog.';
+  }
+
+  /* ---------- detail modal ---------- */
+  var overlay = $('overlay');
+  function openDetail(id) {
+    var a = apps.filter(function (x) { return x.id === id; })[0];
+    if (!a) return;
+    var v = a.version ? 'v' + a.version : '—';
+    $('sheet').innerHTML = '' +
+      '<div class="sheet-head">' + iconHTML(a, true) +
+        '<div class="who"><h2 id="dtName">' + esc(a.name) + '</h2>' +
+        '<span style="font-size:12.5px;color:var(--mut)">' + esc(a.category || 'Apps') + ' · ' + esc(v) + '</span></div>' +
+        '<button class="close" type="button" data-close-detail aria-label="Close">✕</button>' +
+      '</div>' +
+      '<p class="body">' + esc(a.desc || 'No description provided.') + '</p>' +
+      '<div class="kv">' +
+        '<div><span class="k">Version</span><span class="v">' + esc(v) + '</span></div>' +
+        '<div><span class="k">Size</span><span class="v">' + esc(a.size || '—') + '</span></div>' +
+        '<div><span class="k">Category</span><span class="v">' + esc(a.category || 'Apps') + '</span></div>' +
+        '<div><span class="k">Published</span><span class="v">' + esc(fmtDate(a.added)) + '</span></div>' +
+      '</div>' +
+      (a.notes ? '<h4>What\'s new</h4><p class="body">' + esc(a.notes) + '</p>' : '') +
+      '<div class="sheet-actions">' +
+        (a.url ? '<a class="btn primary" href="' + esc(a.url) + '" rel="noopener">Download ' + esc(a.size ? '(' + a.size + ')' : 'now') + '</a>' : '') +
+        (a.url ? '<button class="btn ghost" type="button" data-copy="' + esc(a.url) + '">Copy link</button>' : '') +
+      '</div>';
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeDetail() {
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  /* ---------- admin ---------- */
+  var drawer = $('drawer');
+  var currentFile = null;
+
+  function openAdmin(tab) {
+    fillSetup();
+    renderBanner();
+    renderLib();
+    if (tab) switchTab(tab);
+    drawer.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeAdmin() {
+    drawer.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  function switchTab(name) {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      t.classList.toggle('on', t.getAttribute('data-tab') === name);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.pane'), function (p) {
+      p.classList.toggle('on', p.id === 'pane-' + name);
+    });
+  }
+
+  function fillSetup() {
+    $('cSite').value = cfg.siteName || '';
+    $('cTag').value = cfg.tagline || '';
+    $('cOwner').value = cfg.owner || '';
+    $('cRepo').value = cfg.repo || '';
+    $('cBranch').value = cfg.branch || 'main';
+    $('cDir').value = cfg.dir || 'apps';
+    $('cToken').value = token || '';
+  }
+
+  function readSetup() {
+    cfg.siteName = $('cSite').value.trim() || DEFAULTS.siteName;
+    cfg.tagline = $('cTag').value.trim() || DEFAULTS.tagline;
+    cfg.owner = $('cOwner').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/.*$/, '');
+    cfg.repo = $('cRepo').value.trim().replace(/^https?:\/\/github\.com\/[^\/]+\//i, '').replace(/\/.*$/, '');
+    cfg.branch = $('cBranch').value.trim() || 'main';
+    cfg.dir = $('cDir').value.trim().replace(/^\/+|\/+$/g, '');
+    token = $('cToken').value.trim();
+    sset('cfg', cfg);
+    sset('token', token);
+  }
+
+  function saveSetup() {
+    readSetup();
+    if (!hasRepo()) {
+      renderAll();
+      toast('Settings saved. Add repo + token to publish.', 'warn');
+      return;
+    }
+    busy(true, 'Checking repository…');
+    gh(repoPath())
+      .then(function (r) {
+        busy(false);
+        renderAll();
+        toast('Connected to ' + (r.full_name || cfg.owner + '/' + cfg.repo), 'ok');
+        switchTab('publish');
+      })
+      .catch(function (e) {
+        busy(false);
+        renderAll();
+        var m = e.status === 401 ? 'Token rejected (401). Check the token scopes.'
+              : e.status === 404 ? 'Repo not found, or the token cannot see it.'
+              : e.status === 403 ? 'Forbidden — token needs Contents: write.'
+              : e.message;
+        toast(m, 'err');
+      });
+  }
+
+  /* publish */
+  function collectForm() {
+    return {
+      name: $('fName').value.trim(),
+      version: $('fVer').value.trim(),
+      category: $('fCat').value.trim() || 'Apps',
+      desc: $('fDesc').value.trim(),
+      notes: $('fNotes').value.trim(),
+      icon: $('fIcon').value.trim(),
+      size: $('fSize').value.trim(),
+      url: $('fUrl').value.trim()
+    };
+  }
+
+  function resetForm() {
+    ['fName','fVer','fDesc','fNotes','fIcon','fSize','fUrl'].forEach(function (id) { $(id).value = ''; });
+    $('fCat').value = '';
+    $('fFile').value = '';
+    currentFile = null;
+    $('fileBox').classList.remove('has');
+    $('fileName').textContent = 'Choose a file to upload';
+    $('fileHint').textContent = '.apk .ipa .exe .zip — up to ~45 MB';
+  }
+
+  function publish() {
+    var f = collectForm();
+    if (!f.name) { toast('Give the app a name first.', 'err'); $('fName').focus(); return; }
+    if (!currentFile && !f.url) { toast('Attach a file or paste a download URL.', 'err'); return; }
+
+    if (currentFile && !hasRepo()) {
+      toast('Connect GitHub in Setup to upload files.', 'err');
+      switchTab('setup');
+      return;
+    }
+    if (currentFile && currentFile.size > 45 * 1024 * 1024) {
+      toast('File is over 45 MB — use GitHub Releases and paste the link.', 'err');
+      return;
+    }
+
+    var app = {
+      id: uid(),
+      name: f.name,
+      version: f.version,
+      category: f.category,
+      desc: f.desc,
+      notes: f.notes,
+      icon: f.icon,
+      size: f.size || (currentFile ? fmtBytes(currentFile.size) : ''),
+      url: f.url,
+      added: new Date().toISOString().slice(0, 10)
+    };
+
+    Promise.resolve().then(function () {
+      if (!currentFile) return null;
+      var fname = slug(f.name) + (f.version ? '-v' + slug(f.version) : '') + extOf(currentFile.name);
+      busy(true, 'Uploading ' + fmtBytes(currentFile.size) + ' to GitHub…');
+      return fileToB64(currentFile).then(function (b64) {
+        return putFile((cfg.dir ? cfg.dir + '/' : '') + fname, b64, 'Add ' + app.name + (f.version ? ' v' + f.version : ''));
+      }).then(function () {
+        app.file = fname;
+        app.url = rawUrl(fname);
+      });
+    }).then(function () {
+      apps.unshift(app);
+      persist();
+      renderAll();
+      if (hasRepo()) {
+        busy(true, 'Updating catalog…');
+        return readRemoteManifest().then(function (remote) {
+          if (remote && Array.isArray(remote.apps)) {
+            var known = {};
+            apps.forEach(function (x) { known[x.id] = 1; });
+            remote.apps.forEach(function (x) { if (x && x.id && !known[x.id]) apps.push(x); });
+            persist();
+            renderAll();
+          }
+          var body = JSON.stringify({ apps: apps, updated: new Date().toISOString() }, null, 2);
+          return putFile(cfg.dataFile, utf8ToB64(body), 'Update catalog: ' + app.name);
+        });
+      }
+      return null;
+    }).then(function () {
+      busy(false);
+      resetForm();
+      switchTab('library');
+      toast(hasRepo() ? 'Published. Live on the site in ~1 minute.' : 'Saved locally. Download apps.json to publish.', 'ok');
+    }).catch(function (e) {
+      busy(false);
+      toast(describeErr(e), 'err');
+    });
+  }
+
+  function describeErr(e) {
+    if (!e) return 'Something went wrong.';
+    if (e.status === 401) return 'Token rejected (401).';
+    if (e.status === 403) return 'Permission denied — token needs Contents: write.';
+    if (e.status === 404) return 'Repo path not found — check owner/repo/branch.';
+    if (e.status === 413) return 'File too large for the API. Use Releases.';
+    if (e.status === 422) return 'Rejected by GitHub (422). File may be too big.';
+    return e.message || 'Request failed.';
+  }
+
+  function removeApp(id) {
+    var a = apps.filter(function (x) { return x.id === id; })[0];
+    if (!a) return;
+    if (!confirm('Remove "' + a.name + '" from the catalog?')) return;
+    apps = apps.filter(function (x) { return x.id !== id; });
+    persist();
+    renderAll();
+    if (hasRepo()) {
+      busy(true, 'Updating catalog…');
+      var body = JSON.stringify({ apps: apps, updated: new Date().toISOString() }, null, 2);
+      putFile(cfg.dataFile, utf8ToB64(body), 'Remove ' + a.name)
+        .then(function () { busy(false); toast('Removed. Site updates in ~1 minute.', 'ok'); })
+        .catch(function (e) { busy(false); toast(describeErr(e), 'err'); });
+    } else {
+      toast('Removed locally.', 'ok');
+    }
+  }
+
+  function pull() {
+    if (!hasRepo()) { toast('Connect GitHub first.', 'err'); return; }
+    busy(true, 'Pulling catalog…');
+    readRemoteManifest().then(function (d) {
+      busy(false);
+      if (!d || !Array.isArray(d.apps)) { toast('No apps.json found in the repo.', 'warn'); return; }
+      apps = d.apps;
+      persist();
+      renderAll();
+      toast('Loaded ' + apps.length + ' apps from GitHub.', 'ok');
+    }).catch(function (e) { busy(false); toast(describeErr(e), 'err'); });
+  }
+
+  function push() {
+    if (!hasRepo()) { toast('Connect GitHub first.', 'err'); return; }
+    busy(true, 'Pushing catalog…');
+    var body = JSON.stringify({ apps: apps, updated: new Date().toISOString() }, null, 2);
+    putFile(cfg.dataFile, utf8ToB64(body), 'Update catalog')
+      .then(function () { busy(false); toast('Catalog pushed.', 'ok'); })
+      .catch(function (e) { busy(false); toast(describeErr(e), 'err'); });
+  }
+
+  function downloadJson() {
+    var blob = new Blob([JSON.stringify({ apps: apps, updated: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'apps.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    toast('apps.json saved — upload it to your repo.', 'ok');
+  }
+
+  /* ---------- events ---------- */
+  $('search').addEventListener('input', function (e) {
+    query = e.target.value;
+    renderGrid();
+  });
+
+  $('filters').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cat]');
+    if (!b) return;
+    activeCat = b.getAttribute('data-cat');
+    renderFilters();
+    renderGrid();
+  });
+
+  $('browse').addEventListener('click', function (e) {
+    var d = e.target.closest('[data-detail]');
+    if (d) openDetail(d.getAttribute('data-detail'));
+  });
+
+  $('sheet').addEventListener('click', function (e) {
+    if (e.target.closest('[data-close-detail]')) { closeDetail(); return; }
+    var c = e.target.closest('[data-copy]');
+    if (c) {
+      var url = c.getAttribute('data-copy');
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
+        .then(function () { toast('Link copied.', 'ok'); })
+        .catch(function () { toast(url, 'warn'); });
+    }
+  });
+
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) closeDetail(); });
+
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-open-admin]')) { e.preventDefault(); openAdmin(); }
+    var del = e.target.closest('[data-del]');
+    if (del) removeApp(del.getAttribute('data-del'));
+  });
+
+  $('openAdmin').addEventListener('click', function () { openAdmin(); });
+  $('drawerClose').addEventListener('click', closeAdmin);
+
+  document.querySelector('.tabs').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-tab]');
+    if (t) switchTab(t.getAttribute('data-tab'));
+  });
+
+  $('fFile').addEventListener('change', function (e) {
+    currentFile = e.target.files[0] || null;
+    if (currentFile) {
+      $('fileBox').classList.add('has');
+      $('fileName').textContent = currentFile.name;
+      $('fileHint').textContent = fmtBytes(currentFile.size) + ' · ' + (currentFile.type || 'file');
+      $('fSize').value = fmtBytes(currentFile.size);
+    } else {
+      $('fileBox').classList.remove('has');
+      $('fileName').textContent = 'Choose a file to upload';
+      $('fileHint').textContent = '.apk .ipa .exe .zip — up to ~45 MB';
+    }
+  });
+
+  $('publishBtn').addEventListener('click', publish);
+  $('resetForm').addEventListener('click', resetForm);
+  $('saveCfg').addEventListener('click', saveSetup);
+  $('syncDown').addEventListener('click', pull);
+  $('pushUp').addEventListener('click', push);
+  $('dlJson').addEventListener('click', downloadJson);
+  $('clearToken').addEventListener('click', function () {
+    token = '';
+    $('cToken').value = '';
+    sset('token', '');
+    renderAll();
+    toast('Token forgotten.', 'ok');
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (e.key === 'Escape') {
+      if (overlay.classList.contains('open')) closeDetail();
+      else if (drawer.classList.contains('open')) closeAdmin();
+      return;
+    }
+    if (e.key === '/' && !typing) {
+      e.preventDefault();
+      $('search').focus();
+    }
+  });
+
+  /* ---------- boot ---------- */
+  renderAll();
+
+  // Try the published catalog next to this page first (works on GitHub Pages).
+  fetch(cfg.dataFile + '?v=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      if (d && Array.isArray(d.apps) && d.apps.length) {
+        apps = d.apps;
+        persist();
+        renderAll();
+      }
+    })
+    .catch(function () { /* offline or file:// — keep local copy */ });
+})();
+</script>
+</body>
+</html>
