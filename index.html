@@ -1295,7 +1295,7 @@
   fetch(cfg.dataFile + '?v=' + Date.now(), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) {
-      if (d && Array.isArray(d.apps) && d.apps.length) {
+      if (d && Array.isArray(d.apps)) {
         apps = d.apps;
         persist();
         renderAll();
